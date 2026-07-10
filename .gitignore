@@ -1,0 +1,10 @@
+build/
+out/
+bin/
+obj/
+.vs/
+*.user
+*.vcxproj*
+CMakeCache.txt
+CMakeFiles/
+vcpkg_installed/
