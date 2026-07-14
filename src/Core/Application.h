@@ -3,11 +3,20 @@
 #include "Core/Window.h"
 #include "Core/InputHandler.h"
 #include "Config/windowConfig.h"
+#include "Config/engineConfig.h"
 #include "Render/Shader.h"
 #include "Render/Camera.h"
 #include "Render/Mesh.h"
 #include <glm/gtc/type_ptr.hpp>
+#include "Render/Primitives.h"
+#include "Config/colorConfig.h"
+#include "Vehicle/IVehicle.h"
+#include "Vehicle/SimpleKinematicVehicle.h"
 
+
+#include <GLFW/glfw3.h>
+#include <chrono>
+#include <thread>
 
 class Application
 {
@@ -24,9 +33,12 @@ private:
     Camera* camera;
     Mesh* cubeMesh;
     Mesh* groundMesh;
+    IVehicle* vehicle;
     float lastFrame = 0.0f;
 
+    //mouse look icin mouse pos tutan declaration 
     float lastX = 0.0f;
     float lastY = 0.0f;
     bool firstMouse = true;
 };
+

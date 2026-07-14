@@ -1,6 +1,6 @@
 #include "Application.h"
-#include "Render/Primitives.h"
-#include "Config/colorConfig.h"
+
+
 
 namespace
 {
@@ -69,6 +69,7 @@ bool Application::Init()
 
     cubeMesh = new Mesh(Primitives::cubeVertices, Primitives::cubeVertexCount);
     groundMesh = new Mesh(Primitives::groundVertices, Primitives::groundVertexCount);
+    vehicle = new SimpleKinematicVehicle(cubeMesh, glm::vec3(0.0f, 0.5f, 0.0f));
 
     return true;
 }
@@ -83,6 +84,8 @@ void Application::Run()
 
         glfwPollEvents(); // X tusuna basilma kontrolu
         InputHandler::processInput(window, *camera, deltaTime);
+        InputHandler::processVehicleInput(window, *vehicle, deltaTime);
+
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
@@ -100,13 +103,23 @@ void Application::Run()
         glUniform3fv(glGetUniformLocation(shader->ID, "objectColor"), 1, glm::value_ptr(GROUND_COLOR));
         groundMesh->Draw();
 
-        // Kup (zeminin ustune, Y = 0.5)
-        glm::mat4 cubeModel = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.5f, 0.0f));
-        glUniformMatrix4fv(glGetUniformLocation(shader->ID, "model"), 1, GL_FALSE, glm::value_ptr(cubeModel));
+        // Kup (arac siniif)
+        const Transform& vt = vehicle->GetTransform();
+        glm::mat4 vehicleModel = glm::translate(glm::mat4(1.0f), vt.position);
+        glUniformMatrix4fv(glGetUniformLocation(shader->ID, "model"), 1, GL_FALSE, glm::value_ptr(vehicleModel));
         glUniform3fv(glGetUniformLocation(shader->ID, "objectColor"), 1, glm::value_ptr(CUBE_COLOR));
-        cubeMesh->Draw();
+        vehicle->GetMesh()->Draw();
+
 
         glfwSwapBuffers(window);
+        float frameEnd = (float)glfwGetTime();
+        float frameDuration = frameEnd - currentFrame;
+
+    if (frameDuration < TARGET_FRAME_TIME)
+    {
+    std::this_thread::sleep_for(std::chrono::duration<float>(TARGET_FRAME_TIME - frameDuration));
+    }
+
     }
 }
 // uygulama kapanmırken kaynakları release et 
@@ -117,5 +130,6 @@ void Application::Shutdown()
     delete camera;
     delete cubeMesh;
     delete groundMesh;
+    delete vehicle;
     destroyWindow(window);
 }
