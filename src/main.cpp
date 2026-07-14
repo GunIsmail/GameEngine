@@ -1,21 +1,13 @@
-#include <iostream>
-#include "Core/Window.h"
-#include "Config/windowConfig.h"
+#include "Core/Application.h"
 
-int main() {
-
-    GLFWwindow* window = startWindow(WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_TITLE);
-    if (!window)
-    {
+int main()
+{
+    Application app;
+    if (!app.Init())
         return -1;
-    }
 
-    while (!glfwWindowShouldClose(window))
-    {
-        glfwPollEvents();
-    }
-
-    destroyWindow(window);
+    app.Run();
+    app.Shutdown();
 
     return 0;
 }

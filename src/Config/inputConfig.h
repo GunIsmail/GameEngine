@@ -1,0 +1,13 @@
+#pragma once
+
+#include <GLFW/glfw3.h>
+
+const int KEY_FORWARD = GLFW_KEY_W;
+const int KEY_BACKWARD = GLFW_KEY_S;
+const int KEY_LEFT = GLFW_KEY_A;
+const int KEY_RIGHT = GLFW_KEY_D;
+const int KEY_UP = GLFW_KEY_E;
+const int KEY_DOWN = GLFW_KEY_Q;
+const int KEY_SPRINT = GLFW_KEY_LEFT_SHIFT;
+
+const int KEY_QUIT = GLFW_KEY_X;

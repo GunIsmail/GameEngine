@@ -1,0 +1,121 @@
+#include "Application.h"
+#include "Render/Primitives.h"
+#include "Config/colorConfig.h"
+
+namespace
+{
+    const char* vertexShaderSource = R"(
+#version 330 core
+layout (location = 0) in vec3 aPos;
+uniform mat4 model;
+uniform mat4 view;
+uniform mat4 projection;
+void main()
+{
+    gl_Position = projection * view * model * vec4(aPos, 1.0);
+}
+)";
+
+    const char* fragmentShaderSource = R"(
+#version 330 core
+out vec4 FragColor;
+uniform vec3 objectColor;
+
+void main()
+{
+    FragColor = vec4(objectColor, 1.0);
+}
+)";
+}
+
+void Application::MouseCallback(GLFWwindow* window, double xpos, double ypos)
+{
+    Application* app = (Application*)glfwGetWindowUserPointer(window);
+
+    if (app->firstMouse)
+    {
+        app->lastX = (float)xpos;
+        app->lastY = (float)ypos;
+        app->firstMouse = false;
+    }
+
+    float xoffset = (float)xpos - app->lastX;
+    float yoffset = app->lastY - (float)ypos; // Y ekseni ters cevrilmis (asagi -> yukari)
+
+    app->lastX = (float)xpos;
+    app->lastY = (float)ypos;
+
+    app->camera->processMouseMovement(xoffset, yoffset);
+}
+
+bool Application::Init()
+{
+    window = startWindow(WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_TITLE);
+    if (!window)
+    {
+        return false;
+    }
+
+    glEnable(GL_DEPTH_TEST);
+
+    glfwSetWindowUserPointer(window, this);
+
+    //MOUSE-LOOK KODU BU ACIP KAPATILABILIR.
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+    glfwSetCursorPosCallback(window, MouseCallback);
+
+    shader = new Shader(vertexShaderSource, fragmentShaderSource);
+    camera = new Camera(CAMERA_START_POSITION);
+
+    cubeMesh = new Mesh(Primitives::cubeVertices, Primitives::cubeVertexCount);
+    groundMesh = new Mesh(Primitives::groundVertices, Primitives::groundVertexCount);
+
+    return true;
+}
+
+void Application::Run()
+{
+    while (!glfwWindowShouldClose(window))
+    {
+        float currentFrame = (float)glfwGetTime();
+        float deltaTime = currentFrame - lastFrame;
+        lastFrame = currentFrame;
+
+        glfwPollEvents(); // X tusuna basilma kontrolu
+        InputHandler::processInput(window, *camera, deltaTime);
+
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        shader->use();
+
+        glm::mat4 view = camera->getViewMatrix();
+        glm::mat4 projection = camera->getProjectionMatrix((float)WINDOW_WIDTH / (float)WINDOW_HEIGHT);
+
+        glUniformMatrix4fv(glGetUniformLocation(shader->ID, "view"), 1, GL_FALSE, glm::value_ptr(view));
+        glUniformMatrix4fv(glGetUniformLocation(shader->ID, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
+
+        // Zemin
+        glm::mat4 groundModel = glm::mat4(1.0f);
+        glUniformMatrix4fv(glGetUniformLocation(shader->ID, "model"), 1, GL_FALSE, glm::value_ptr(groundModel));
+        glUniform3fv(glGetUniformLocation(shader->ID, "objectColor"), 1, glm::value_ptr(GROUND_COLOR));
+        groundMesh->Draw();
+
+        // Kup (zeminin ustune, Y = 0.5)
+        glm::mat4 cubeModel = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.5f, 0.0f));
+        glUniformMatrix4fv(glGetUniformLocation(shader->ID, "model"), 1, GL_FALSE, glm::value_ptr(cubeModel));
+        glUniform3fv(glGetUniformLocation(shader->ID, "objectColor"), 1, glm::value_ptr(CUBE_COLOR));
+        cubeMesh->Draw();
+
+        glfwSwapBuffers(window);
+    }
+}
+// uygulama kapanmırken kaynakları release et 
+
+void Application::Shutdown()
+{
+    delete shader;
+    delete camera;
+    delete cubeMesh;
+    delete groundMesh;
+    destroyWindow(window);
+}

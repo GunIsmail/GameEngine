@@ -1,6 +1,5 @@
-
-#include <iostream>
+#pragma once
 
 const int WINDOW_WIDTH = 800;
 const int WINDOW_HEIGHT = 600;
-const char* WINDOW_TITLE = "Game Engine";
+const char* const WINDOW_TITLE = "Game Engine";
