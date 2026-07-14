@@ -106,6 +106,8 @@ void Application::Run()
         // Kup (arac siniif)
         const Transform& vt = vehicle->GetTransform();
         glm::mat4 vehicleModel = glm::translate(glm::mat4(1.0f), vt.position);
+        vehicleModel = glm::rotate(vehicleModel, glm::radians(vt.rotation.y), glm::vec3(0.0f, 1.0f, 0.0f));
+
         glUniformMatrix4fv(glGetUniformLocation(shader->ID, "model"), 1, GL_FALSE, glm::value_ptr(vehicleModel));
         glUniform3fv(glGetUniformLocation(shader->ID, "objectColor"), 1, glm::value_ptr(CUBE_COLOR));
         vehicle->GetMesh()->Draw();

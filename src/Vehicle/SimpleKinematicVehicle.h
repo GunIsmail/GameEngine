@@ -1,5 +1,5 @@
 #pragma once
-
+#include "Config/vehicleConfig.h"
 #include "IVehicle.h"
 
 class SimpleKinematicVehicle : public IVehicle
@@ -15,6 +15,9 @@ public:
 
 private:
     Transform transform;
-    Mesh* mesh;
+    Mesh* mesh;  
+    
     float speed;
+    //aracin donus hizi
+    float turnSpeed;
 };

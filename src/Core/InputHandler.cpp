@@ -35,4 +35,11 @@ void InputHandler::processVehicleInput(GLFWwindow* window, IVehicle& vehicle, fl
         vehicle.ApplyInput(VehicleInput::UP, deltaTime);
     if (glfwGetKey(window, VEHICLE_KEY_DOWN) == GLFW_PRESS)
         vehicle.ApplyInput(VehicleInput::DOWN, deltaTime);
+        ///////////////////////////////////////////////////////
+//donusle ilgili kontrol tuslari K-L tuslari ile saglanacak.
+        ///////////////////////////////////////////////////////
+    if (glfwGetKey(window, VEHICLE_KEY_TURN_LEFT) == GLFW_PRESS)
+        vehicle.ApplyInput(VehicleInput::TURN_LEFT, deltaTime);
+    if (glfwGetKey(window, VEHICLE_KEY_TURN_RIGHT) == GLFW_PRESS)
+        vehicle.ApplyInput(VehicleInput::TURN_RIGHT, deltaTime);
 }
