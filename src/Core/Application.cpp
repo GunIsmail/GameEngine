@@ -1,4 +1,5 @@
 #include "Application.h"
+#include "Render/MeshManager.h"
 
 
 
@@ -67,8 +68,8 @@ bool Application::Init()
     shader = new Shader(vertexShaderSource, fragmentShaderSource);
     camera = new Camera(CAMERA_START_POSITION);
 
-    cubeMesh = new Mesh(Primitives::cubeVertices, Primitives::cubeVertexCount);
-    groundMesh = new Mesh(Primitives::groundVertices, Primitives::groundVertexCount);
+    cubeMesh = MeshManager::GetInstance().GetMesh(ShapeType::CUBE);
+    groundMesh = MeshManager::GetInstance().GetMesh(ShapeType::GROUND);
     vehicle = new SimpleKinematicVehicle(cubeMesh, glm::vec3(0.0f, 0.5f, 0.0f));
 
     return true;
@@ -112,6 +113,16 @@ void Application::Run()
         glUniform3fv(glGetUniformLocation(shader->ID, "objectColor"), 1, glm::value_ptr(CUBE_COLOR));
         vehicle->GetMesh()->Draw();
 
+        // 2. Kup (Sabit duran baska bir kup)
+        glm::mat4 secondCubeModel = glm::translate(glm::mat4(1.0f), glm::vec3(3.0f, 0.5f, -2.0f)); // Farklı bir pozisyon (X=3, Y=0.5, Z=-2)
+        // Dilersen biraz döndürebilirsin de:
+        // secondCubeModel = glm::rotate(secondCubeModel, glm::radians(45.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+
+        glUniformMatrix4fv(glGetUniformLocation(shader->ID, "model"), 1, GL_FALSE, glm::value_ptr(secondCubeModel));
+        glUniform3fv(glGetUniformLocation(shader->ID, "objectColor"), 1, glm::value_ptr(glm::vec3(0.2f, 0.7f, 0.3f))); // Yeşil renk
+        cubeMesh->Draw(); // Aynı cubeMesh referansını kullanıyoruz!
+
+
 
         glfwSwapBuffers(window);
         float frameEnd = (float)glfwGetTime();
@@ -130,8 +141,7 @@ void Application::Shutdown()
 {
     delete shader;
     delete camera;
-    delete cubeMesh;
-    delete groundMesh;
     delete vehicle;
+    MeshManager::GetInstance().CleanUp();
     destroyWindow(window);
 }
