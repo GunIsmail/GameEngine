@@ -9,11 +9,18 @@ class Mesh
 {
 public:
     Mesh(float* vertices, int vertexCount);
+    Mesh(const float* vertices, int vertexCount,
+         const unsigned int* indices, int indexCount);
     ~Mesh();
+
+    Mesh(const Mesh&) = delete;           
+    Mesh& operator=(const Mesh&) = delete; // kopyalama ve assignment islemleri engellenir.
 
     void Draw();
 
 private:
     unsigned int VAO, VBO;
+    unsigned int EBO = 0;
+    int indexCount = 0;
     int vertexCount;
 };

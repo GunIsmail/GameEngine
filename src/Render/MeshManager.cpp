@@ -1,5 +1,10 @@
 #include "MeshManager.h"
 #include "Render/Primitives.h"
+#include "Render/ObjectLoader/ObjLoader.h"
+#include <vector>
+#include <filesystem>
+#include <algorithm>
+#include <cctype>
 #include <iostream>
 
 Mesh* MeshManager::GetMesh(ShapeType type)
@@ -44,6 +49,70 @@ Mesh* MeshManager::GetCustomMesh(const std::string& name, float* vertices, int v
     m_customMeshes[name] = newMesh;
     return newMesh;
 }
+
+// mesh dosya yukleme fonksiyonu 
+Mesh* MeshManager::LoadMesh(const std::string& path)
+{
+    
+    auto cachedMesh = m_customMeshes.find(path);
+
+    if (cachedMesh != m_customMeshes.end())
+    {
+        return cachedMesh->second;
+    }
+
+    std::filesystem::path filePath(path);
+
+    std::string extension = filePath.extension().string();
+
+    std::transform(
+        extension.begin(),
+        extension.end(),
+        extension.begin(),
+        [](unsigned char character)
+        {
+            return static_cast<char>(std::tolower(character));
+        }
+    );
+
+    Mesh* newMesh = nullptr;
+
+    if (extension == ".obj")
+    {
+        std::vector<float> vertices;
+        std::vector<unsigned int> indices;
+        if (LoadObj(path, vertices, indices))
+        {
+            newMesh = new Mesh(vertices.data(), (int)(vertices.size() / 3),
+                               indices.data(), (int)indices.size());
+        }
+    }
+    else
+    {
+        std::cerr
+            << "Desteklenmeyen mesh formati: "
+            << extension
+            << std::endl;
+
+        return nullptr;
+    }
+
+    if (newMesh == nullptr)
+    {
+        std::cerr
+            << "Mesh yuklenemedi: "
+            << path
+            << std::endl;
+
+        return nullptr;
+    }
+
+    m_customMeshes.emplace(path, newMesh);
+
+    return newMesh;
+}
+
+
 void MeshManager::CleanUp()
 {
     // Standart mesh'leri temizle
@@ -52,7 +121,7 @@ void MeshManager::CleanUp()
         delete pair.second;
     }
     m_standardMeshes.clear();
-    // Özel mesh'leri temizle
+    // Özel meshleri temizle
     for (auto& pair : m_customMeshes)
     {
         delete pair.second;

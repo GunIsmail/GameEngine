@@ -33,6 +33,7 @@ private:
     Camera* camera;
     Mesh* cubeMesh;
     Mesh* groundMesh;
+    Mesh* testMesh;
     IVehicle* vehicle;
     float lastFrame = 0.0f;
 

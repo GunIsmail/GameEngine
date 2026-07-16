@@ -8,3 +8,6 @@ obj/
 CMakeCache.txt
 CMakeFiles/
 vcpkg_installed/
+
+# buyuk model dosyalari repoya girmesin
+assets/*.obj

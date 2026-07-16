@@ -1,4 +1,5 @@
 #pragma once
+
 #include "Render/Mesh.h"
 #include <unordered_map>
 #include <string>
@@ -27,6 +28,7 @@ public:
 
     // Tek bir fonksiyon tüm standart şekilleri döndürür!
     Mesh* GetMesh(ShapeType type);
+    Mesh* LoadMesh(const std::string& path);
 
     // Dışarıdan dosya ile yüklenen 3B modeller (OBJ, FBX vb.) veya özel şekiller için
     Mesh* GetCustomMesh(const std::string& name, float* vertices, int vertexCount);
