@@ -1,34 +1,6 @@
 #include "Application.h"
 #include "Render/MeshManager.h"
 
-
-
-namespace
-{
-    const char* vertexShaderSource = R"(
-#version 330 core
-layout (location = 0) in vec3 aPos;
-uniform mat4 model;
-uniform mat4 view;
-uniform mat4 projection;
-void main()
-{
-    gl_Position = projection * view * model * vec4(aPos, 1.0);
-}
-)";
-
-    const char* fragmentShaderSource = R"(
-#version 330 core
-out vec4 FragColor;
-uniform vec3 objectColor;
-
-void main()
-{
-    FragColor = vec4(objectColor, 1.0);
-}
-)";
-}
-
 void Application::MouseCallback(GLFWwindow* window, double xpos, double ypos)
 {
     Application* app = (Application*)glfwGetWindowUserPointer(window);
@@ -65,7 +37,11 @@ bool Application::Init()
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
     glfwSetCursorPosCallback(window, MouseCallback);
 
-    shader = new Shader(vertexShaderSource, fragmentShaderSource);
+    shader = Shader::FromFiles("assets/shaders/basic.vert", "assets/shaders/basic.frag");
+    if (!shader)
+    {
+        return false; // shader olmadan motor calisamaz
+    }
     camera = new Camera(CAMERA_START_POSITION);
 
     cubeMesh = MeshManager::GetInstance().GetMesh(ShapeType::CUBE);
