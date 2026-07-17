@@ -12,6 +12,7 @@
 #include "Config/colorConfig.h"
 #include "Vehicle/IVehicle.h"
 #include "Vehicle/SimpleKinematicVehicle.h"
+#include "Render/LightManager/lightManager.h"
 
 
 #include <GLFW/glfw3.h>
@@ -37,6 +38,7 @@ private:
     Mesh* groundMesh = nullptr;
     Mesh* testMesh = nullptr;
     IVehicle* vehicle = nullptr;
+    LightManager lightManager; // duz nesne: new/delete gerektirmez
     float lastFrame = 0.0f;
 
     //mouse look icin mouse pos tutan declaration 

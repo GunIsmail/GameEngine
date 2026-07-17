@@ -12,3 +12,6 @@ inline const glm::vec3 LIGHT_COLOR = glm::vec3(1.0f, 1.0f, 0.95f);
 
 // Ambient: golgede kalan yuzeylerin simsiyah olmamasi icin taban aydinlik (0-1)
 inline const float AMBIENT_STRENGTH = 0.25f;
+
+inline const float SPECULAR_STRENGTH = 0.5f; // parlama siddeti
+inline const float SHININESS = 32.0f; // parlama keskinligi

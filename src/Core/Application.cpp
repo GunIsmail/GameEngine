@@ -1,6 +1,5 @@
 #include "Application.h"
 #include "Render/MeshManager.h"
-#include "Config/lightConfig.h"
 
 void Application::MouseCallback(GLFWwindow* window, double xpos, double ypos)
 {
@@ -48,8 +47,7 @@ bool Application::Init()
     cubeMesh = MeshManager::GetInstance().GetMesh(ShapeType::CUBE);
     groundMesh = MeshManager::GetInstance().GetMesh(ShapeType::GROUND);
     vehicle = new SimpleKinematicVehicle(cubeMesh, glm::vec3(0.0f, 0.5f, 0.0f));
-    // GECICI: ObjLoader henuz 6-float formata gecmedi (Asama 4'te acilacak)
-     testMesh = MeshManager::GetInstance().LoadMesh("assets/mercedes.obj");
+    testMesh = MeshManager::GetInstance().LoadMesh("assets/mercedes.obj");
 
 
     return true;
@@ -78,10 +76,9 @@ void Application::Run()
         glUniformMatrix4fv(glGetUniformLocation(shader->ID, "view"), 1, GL_FALSE, glm::value_ptr(view));
         glUniformMatrix4fv(glGetUniformLocation(shader->ID, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
 
-        // Isik (gunes) uniform'lari - tum nesneler ayni isigi kullanir
-        glUniform3fv(glGetUniformLocation(shader->ID, "lightDirection"), 1, glm::value_ptr(LIGHT_DIRECTION));
-        glUniform3fv(glGetUniformLocation(shader->ID, "lightColor"), 1, glm::value_ptr(LIGHT_COLOR));
-        glUniform1f(glGetUniformLocation(shader->ID, "ambientStrength"), AMBIENT_STRENGTH);
+        // isik ayarlarinin detayi LightManager'da
+        lightManager.Apply(*shader, camera->position);
+
 
         // Zemin
         glm::mat4 groundModel = glm::mat4(1.0f);
