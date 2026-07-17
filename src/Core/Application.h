@@ -28,13 +28,15 @@ public:
 private:
     static void MouseCallback(GLFWwindow* window, double xpos, double ypos);
 
-    GLFWwindow* window;
-    Shader* shader;
-    Camera* camera;
-    Mesh* cubeMesh;
-    Mesh* groundMesh;
-    Mesh* testMesh;
-    IVehicle* vehicle;
+    // pointer uyeler her zaman nullptr ile baslatilir --
+    // baslatilmamis pointer cop deger tasir ve if(ptr) kontrolunu yaniltir!
+    GLFWwindow* window = nullptr;
+    Shader* shader = nullptr;
+    Camera* camera = nullptr;
+    Mesh* cubeMesh = nullptr;
+    Mesh* groundMesh = nullptr;
+    Mesh* testMesh = nullptr;
+    IVehicle* vehicle = nullptr;
     float lastFrame = 0.0f;
 
     //mouse look icin mouse pos tutan declaration 
