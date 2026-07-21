@@ -1,6 +1,7 @@
 #version 330 core
 in vec3 Normal;
 in vec3 FragPos;
+in vec2 TexCoord;
 out vec4 FragColor;
 
 uniform vec3 objectColor;
@@ -10,6 +11,9 @@ uniform float ambientStrength;
 uniform vec3 viewPos;           // kameranin dunya konumu
 uniform float specularStrength; // parlama siddeti
 uniform float shininess;        // parlama keskinligi (buyuk = kucuk/keskin leke)
+
+uniform sampler2D diffuseTexture; // parcanin dokusu (varsa)
+uniform int useTexture;           // 1 = dokudan ornekle, 0 = objectColor kullan
 
 void main()
 {
@@ -30,5 +34,8 @@ void main()
     // ambient (taban) + diffuse (yon bagimli) + specular (parlama)
     vec3 lighting = (ambientStrength + diff) * lightColor + specular;
 
-    FragColor = vec4(lighting * objectColor, 1.0);
+    // taban renk: doku varsa dokudan ornekle, yoksa duz objectColor
+    vec3 baseColor = (useTexture == 1) ? texture(diffuseTexture, TexCoord).rgb : objectColor;
+
+    FragColor = vec4(lighting * baseColor, 1.0);
 }
