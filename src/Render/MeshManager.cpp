@@ -83,8 +83,8 @@ Mesh* MeshManager::LoadMesh(const std::string& path)
         std::vector<unsigned int> indices;
         if (LoadObj(path, vertices, indices))
         {
-            // vertex formati 6 float (pozisyon + normal)
-            newMesh = new Mesh(vertices.data(), (int)(vertices.size() / 6),
+            // vertex formati 8 float (pozisyon + normal + uv)
+            newMesh = new Mesh(vertices.data(), (int)(vertices.size() / 8),
                                indices.data(), (int)indices.size());
         }
     }

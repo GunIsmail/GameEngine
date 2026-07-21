@@ -6,29 +6,39 @@
 
 // OBJ formati satir bazli, duz metin bir formattir. Kullandigimiz satirlar:
 //   v  -0.5 0.5 0.0      -> vertex pozisyonu (x y z)
+//   vt 0.5 0.5           -> doku koordinati (u v)
 //   vn  0.0 1.0 0.0      -> normal vektoru (yuzeyin baktigi yon)
 //   f  13/1/5 46/2/5 ... -> ucgen; token = pozIdx/uvIdx/normalIdx (1'den baslar!)
 //
-// ZORLUK: OBJ pozisyon ve normali AYRI index'ler, OpenGL ise tek index ister.
-// Cozum (deduplication): her benzersiz "pozIdx/normalIdx" kombinasyonu icin BIR
-// birlesik vertex (6 float) uretilir; ayni kombinasyon tekrar gelirse onceki
+// ZORLUK: OBJ pozisyon/uv/normali AYRI index'ler, OpenGL ise tek index ister.
+// Cozum (deduplication): her benzersiz "pozIdx/uvIdx/normalIdx" kombinasyonu icin
+// BIR birlesik vertex (8 float) uretilir; ayni kombinasyon tekrar gelirse onceki
 // vertex'in index'i tekrar kullanilir. Boylece EBO'nun tasarruf amaci korunur.
 
 namespace
 {
-    // "13/1/5" gibi bir face token'indan pozisyon ve normal index'lerini cikarir.
+    // "13/1/5" gibi bir face token'indan pozisyon, uv ve normal index'lerini cikarir.
     // Desteklenen bicimler: "13" | "13/1" | "13/1/5" | "13//5"
-    // Normal yoksa normalIndex = -1 doner.
-    void ParseFaceToken(const std::string& token, int& posIndex, int& normalIndex)
+    // Eksik olan index -1 doner.
+    void ParseFaceToken(const std::string& token, int& posIndex, int& uvIndex, int& normalIndex)
     {
         posIndex = std::stoi(token) - 1; // stoi ilk '/' de durur; OBJ 1-tabanli
+        uvIndex = -1;
         normalIndex = -1;
 
         size_t firstSlash = token.find('/');
         if (firstSlash == std::string::npos) return;
-        size_t secondSlash = token.find('/', firstSlash + 1);
-        if (secondSlash == std::string::npos) return;
 
+        // ilk ile ikinci slash arasi = uv parcasi ("13//5" ise bos olur)
+        size_t secondSlash = token.find('/', firstSlash + 1);
+        std::string uvPart = token.substr(firstSlash + 1,
+            (secondSlash == std::string::npos ? std::string::npos : secondSlash - firstSlash - 1));
+        if (!uvPart.empty())
+        {
+            uvIndex = std::stoi(uvPart) - 1;
+        }
+
+        if (secondSlash == std::string::npos) return;
         std::string normalPart = token.substr(secondSlash + 1);
         if (!normalPart.empty())
         {
@@ -50,23 +60,27 @@ bool LoadObj(const std::string& path,
 
     // dosyadan okunan ham listeler (henuz birlestirilmemis)
     std::vector<float> positions; // 3'erli: x y z
+    std::vector<float> uvs;       // 2'serli: u v
     std::vector<float> normals;   // 3'erli: nx ny nz
 
-    // dedup haritasi: "pozIdx/normalIdx" kombinasyonu -> outVertices'teki index
-    // Anahtar tek sayiya sikistirilir: (pozIdx << 32) | normalIdx
-    std::unordered_map<long long, unsigned int> uniqueVertices;
+    // dedup haritasi: "pozIdx/uvIdx/normalIdx" kombinasyonu -> outVertices'teki index.
+    // Uc index'i 64 bit'e sikistirmak buyuk modellerde tasabilir; string anahtar
+    // her boyutta guvenli ve okunur (mercedes ~1.5M cagri, yine de hizli yuklenir).
+    std::unordered_map<std::string, unsigned int> uniqueVertices;
 
-    auto getCombinedIndex = [&](int posIndex, int normalIndex) -> unsigned int
+    auto getCombinedIndex = [&](int posIndex, int uvIndex, int normalIndex) -> unsigned int
     {
-        long long key = ((long long)posIndex << 32) | (unsigned int)(normalIndex + 1);
+        std::string key = std::to_string(posIndex) + "/" +
+                          std::to_string(uvIndex) + "/" +
+                          std::to_string(normalIndex);
         auto it = uniqueVertices.find(key);
         if (it != uniqueVertices.end())
         {
             return it->second; // bu kombinasyon daha once uretildi
         }
 
-        // yeni birlesik vertex uret: pozisyon (3) + normal (3)
-        unsigned int newIndex = (unsigned int)(outVertices.size() / 6);
+        // yeni birlesik vertex uret: pozisyon (3) + normal (3) + uv (2)
+        unsigned int newIndex = (unsigned int)(outVertices.size() / 8);
         outVertices.push_back(positions[posIndex * 3 + 0]);
         outVertices.push_back(positions[posIndex * 3 + 1]);
         outVertices.push_back(positions[posIndex * 3 + 2]);
@@ -81,6 +95,17 @@ bool LoadObj(const std::string& path,
             // dosyada normal yoksa yukari bakan guvenli varsayilan
             outVertices.push_back(0.0f);
             outVertices.push_back(1.0f);
+            outVertices.push_back(0.0f);
+        }
+        if (uvIndex >= 0)
+        {
+            outVertices.push_back(uvs[uvIndex * 2 + 0]);
+            outVertices.push_back(uvs[uvIndex * 2 + 1]);
+        }
+        else
+        {
+            // dosyada uv yoksa (0,0)
+            outVertices.push_back(0.0f);
             outVertices.push_back(0.0f);
         }
         uniqueVertices[key] = newIndex;
@@ -102,6 +127,13 @@ bool LoadObj(const std::string& path,
             positions.push_back(y);
             positions.push_back(z);
         }
+        else if (prefix == "vt")
+        {
+            float u, v;
+            iss >> u >> v;
+            uvs.push_back(u);
+            uvs.push_back(v);
+        }
         else if (prefix == "vn")
         {
             float nx, ny, nz;
@@ -117,9 +149,9 @@ bool LoadObj(const std::string& path,
             std::string token;
             while (iss >> token)
             {
-                int posIndex, normalIndex;
-                ParseFaceToken(token, posIndex, normalIndex);
-                faceIndices.push_back(getCombinedIndex(posIndex, normalIndex));
+                int posIndex, uvIndex, normalIndex;
+                ParseFaceToken(token, posIndex, uvIndex, normalIndex);
+                faceIndices.push_back(getCombinedIndex(posIndex, uvIndex, normalIndex));
             }
 
             // Fan triangulation: n koseli yuzeyi ucgenlere boler (ucgende 1 tur)
@@ -140,7 +172,7 @@ bool LoadObj(const std::string& path,
     }
 
     std::cout << "OBJ yuklendi: " << path
-              << " (" << outVertices.size() / 6 << " vertex, "
+              << " (" << outVertices.size() / 8 << " vertex, "
               << outIndices.size() / 3 << " ucgen)" << std::endl;
     return true;
 }
