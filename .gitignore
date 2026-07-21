@@ -11,3 +11,5 @@ vcpkg_installed/
 
 # buyuk model dosyalari repoya girmesin
 assets/*.obj
+assets/*.fbx
+assets/*.blend

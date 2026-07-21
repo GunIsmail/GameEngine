@@ -31,6 +31,11 @@ public:
     // saklanir. Sahiplik Model'dedir.
     Texture* GetOrLoadTexture(const std::string& path);
 
+    // Gomulu (bellekten uretilmis) dokular icin. Onbellekte key varsa (deger
+    // nullptr olsa bile) true doner. Yoksa cagiran uretip AdoptTexture ile verir.
+    bool TryGetTexture(const std::string& key, Texture*& out) const;
+    Texture* AdoptTexture(const std::string& key, Texture* tex); // sahiplik Model'e gecer
+
     // Her parcayi kendi malzemesiyle cizer (renk/doku uniformlarini ayarlar).
     void Draw(Shader& shader) const;
 

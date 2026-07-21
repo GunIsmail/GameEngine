@@ -9,6 +9,14 @@ class Texture
 public:
     // Resmi dosyadan okuyup GPU'ya yukler. Basarisizsa nullptr doner.
     static Texture* FromFile(const std::string& path);
+
+    // Sikistirilmis resim baytlarindan (png/jpg blob) yukler. FBX gomulu
+    // dokular icin: dosya degil, bellekteki kodlanmis resim.
+    static Texture* FromMemory(const unsigned char* data, int length);
+
+    // Ham piksel dizisinden yukler (zaten decode edilmis). channels = 3 veya 4.
+    static Texture* FromRawPixels(const unsigned char* pixels, int width, int height, int channels);
+
     ~Texture();
 
     Texture(const Texture&) = delete;
@@ -20,5 +28,8 @@ public:
     unsigned int ID = 0;
 
 private:
-    Texture() = default; // sadece FromFile uretir
+    Texture() = default; // sadece factory'ler uretir
+
+    // decode edilmis piksellerden GPU dokusu kurar (private ctor'a erisir)
+    static Texture* MakeTexture(const unsigned char* data, int width, int height, int channels);
 };

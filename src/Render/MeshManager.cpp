@@ -2,6 +2,7 @@
 #include "Render/Primitives.h"
 #include "Render/ObjectLoader/ObjLoader.h"
 #include "Render/ObjectLoader/MtlLoader.h"
+#include "Render/ObjectLoader/AssimpLoader.h"
 #include <vector>
 #include <filesystem>
 #include <algorithm>
@@ -122,6 +123,21 @@ Model* MeshManager::LoadModel(const std::string& path)
     if (cached != m_models.end())
     {
         return cached->second;
+    }
+
+    // uzantiya gore dagit: .obj bizim elle yazdigimiz parser, digerleri Assimp
+    std::string ext = std::filesystem::path(path).extension().string();
+    std::transform(ext.begin(), ext.end(), ext.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+
+    if (ext != ".obj")
+    {
+        Model* model = LoadModelWithAssimp(path);
+        if (model)
+        {
+            m_models.emplace(path, model);
+        }
+        return model; // nullptr olabilir
     }
 
     ObjModel objModel;

@@ -47,7 +47,7 @@ bool Application::Init()
     cubeMesh = MeshManager::GetInstance().GetMesh(ShapeType::CUBE);
     groundMesh = MeshManager::GetInstance().GetMesh(ShapeType::GROUND);
     vehicle = new SimpleKinematicVehicle(cubeMesh, glm::vec3(0.0f, 0.5f, 0.0f));
-    testModel = MeshManager::GetInstance().LoadModel("assets/mercedes.obj");
+    testModel = MeshManager::GetInstance().LoadModel("assets/mercedes.fbx");
 
 
     return true;

@@ -30,6 +30,20 @@ Texture* Model::GetOrLoadTexture(const std::string& path)
     return tex;
 }
 
+bool Model::TryGetTexture(const std::string& key, Texture*& out) const
+{
+    auto it = m_textures.find(key);
+    if (it == m_textures.end()) return false;
+    out = it->second;
+    return true;
+}
+
+Texture* Model::AdoptTexture(const std::string& key, Texture* tex)
+{
+    m_textures[key] = tex; // sahiplik Model'e gecti (yikimda silinecek)
+    return tex;
+}
+
 void Model::Draw(Shader& shader) const
 {
     GLint colorLoc   = glGetUniformLocation(shader.ID, "objectColor");
