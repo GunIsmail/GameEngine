@@ -7,6 +7,7 @@
 #include "Render/Shader.h"
 #include "Render/Camera.h"
 #include "Render/Mesh.h"
+#include "Render/Model.h"
 #include <glm/gtc/type_ptr.hpp>
 #include "Render/Primitives.h"
 #include "Config/colorConfig.h"
@@ -36,7 +37,7 @@ private:
     Camera* camera = nullptr;
     Mesh* cubeMesh = nullptr;
     Mesh* groundMesh = nullptr;
-    Mesh* testMesh = nullptr;
+    Model* testModel = nullptr;
     IVehicle* vehicle = nullptr;
     LightManager lightManager; // duz nesne: new/delete gerektirmez
     float lastFrame = 0.0f;

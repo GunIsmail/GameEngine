@@ -47,7 +47,7 @@ bool Application::Init()
     cubeMesh = MeshManager::GetInstance().GetMesh(ShapeType::CUBE);
     groundMesh = MeshManager::GetInstance().GetMesh(ShapeType::GROUND);
     vehicle = new SimpleKinematicVehicle(cubeMesh, glm::vec3(0.0f, 0.5f, 0.0f));
-    testMesh = MeshManager::GetInstance().LoadMesh("assets/mercedes.obj");
+    testModel = MeshManager::GetInstance().LoadModel("assets/mercedes.obj");
 
 
     return true;
@@ -79,6 +79,10 @@ void Application::Run()
         // isik ayarlarinin detayi LightManager'da
         lightManager.Apply(*shader, camera->position);
 
+        // duz renkli cizimler dokusuz -> onceki frame'de model dokuyu 1 birakmis
+        // olabilir, her frame basi sifirla (aksi halde zemin/kup dokulu gorunur)
+        glUniform1i(glGetUniformLocation(shader->ID, "useTexture"), 0);
+
 
         // Zemin
         glm::mat4 groundModel = glm::mat4(1.0f);
@@ -95,12 +99,12 @@ void Application::Run()
         glUniform3fv(glGetUniformLocation(shader->ID, "objectColor"), 1, glm::value_ptr(CUBE_COLOR));
         vehicle->GetMesh()->Draw();
 
-        if(testMesh)
+        if(testModel)
         {
-            glm::mat4 testModel = glm::translate(glm::mat4(1.0f), glm::vec3(2.0f, 0.5f, 0.0f));
-            glUniformMatrix4fv(glGetUniformLocation(shader->ID, "model"), 1, GL_FALSE, glm::value_ptr(testModel));
-            glUniform3fv(glGetUniformLocation(shader->ID, "objectColor"), 1, glm::value_ptr(CUBE_COLOR));
-            testMesh->Draw();
+            glm::mat4 modelMat = glm::translate(glm::mat4(1.0f), glm::vec3(2.0f, 0.5f, 0.0f));
+            glUniformMatrix4fv(glGetUniformLocation(shader->ID, "model"), 1, GL_FALSE, glm::value_ptr(modelMat));
+            // renk/doku uniformlari her parca icin Model::Draw tarafindan ayarlanir
+            testModel->Draw(*shader);
         }
         
 
@@ -117,8 +121,8 @@ void Application::Run()
 
     }
 }
-// uygulama kapanmırken kaynakları release et 
 
+// uygulama kapanmırken kaynakları release et 
 void Application::Shutdown()
 {
     delete shader;

@@ -17,6 +17,40 @@
 
 namespace
 {
+    // satir sonu bosluklari/\r temizler; mtllib ve usemtl adlari bosluk icerebilir
+    std::string Trim(const std::string& s)
+    {
+        size_t start = s.find_first_not_of(" \t\r\n");
+        if (start == std::string::npos) return "";
+        size_t end = s.find_last_not_of(" \t\r\n");
+        return s.substr(start, end - start + 1);
+    }
+
+    // birlesik vertex'i (8 float) hedef listeye yazar; ham global listelerden okur.
+    void PushCombinedVertex(std::vector<float>& out,
+                            const std::vector<float>& positions,
+                            const std::vector<float>& uvs,
+                            const std::vector<float>& normals,
+                            int posIndex, int uvIndex, int normalIndex)
+    {
+        out.push_back(positions[posIndex * 3 + 0]);
+        out.push_back(positions[posIndex * 3 + 1]);
+        out.push_back(positions[posIndex * 3 + 2]);
+        if (normalIndex >= 0)
+        {
+            out.push_back(normals[normalIndex * 3 + 0]);
+            out.push_back(normals[normalIndex * 3 + 1]);
+            out.push_back(normals[normalIndex * 3 + 2]);
+        }
+        else { out.push_back(0.0f); out.push_back(1.0f); out.push_back(0.0f); }
+        if (uvIndex >= 0)
+        {
+            out.push_back(uvs[uvIndex * 2 + 0]);
+            out.push_back(uvs[uvIndex * 2 + 1]);
+        }
+        else { out.push_back(0.0f); out.push_back(0.0f); }
+    }
+
     // "13/1/5" gibi bir face token'indan pozisyon, uv ve normal index'lerini cikarir.
     // Desteklenen bicimler: "13" | "13/1" | "13/1/5" | "13//5"
     // Eksik olan index -1 doner.
@@ -174,5 +208,116 @@ bool LoadObj(const std::string& path,
     std::cout << "OBJ yuklendi: " << path
               << " (" << outVertices.size() / 8 << " vertex, "
               << outIndices.size() / 3 << " ucgen)" << std::endl;
+    return true;
+}
+
+bool LoadObjModel(const std::string& path, ObjModel& out)
+{
+    std::ifstream file(path);
+    if (!file.is_open())
+    {
+        std::cerr << "OBJ dosyasi acilamadi: " << path << std::endl;
+        return false;
+    }
+
+    // ham global listeler (v/vt/vn tum dosya icin bir kez tanimlanir)
+    std::vector<float> positions, uvs, normals;
+
+    // her malzeme adi -> submesh index; her submesh'in kendi dedup haritasi olur
+    std::unordered_map<std::string, int> matToIndex;
+    std::vector<std::unordered_map<std::string, unsigned int>> dedup;
+    std::string currentMat; // aktif malzeme (usemtl); bos = malzemesiz
+
+    // verilen malzeme icin submesh'i bul/olustur, index'ini dondur
+    auto ensureSubmesh = [&](const std::string& mat) -> int
+    {
+        auto it = matToIndex.find(mat);
+        if (it != matToIndex.end()) return it->second;
+        int idx = (int)out.subMeshes.size();
+        out.subMeshes.emplace_back();
+        out.subMeshes.back().materialName = mat;
+        dedup.emplace_back();
+        matToIndex[mat] = idx;
+        return idx;
+    };
+
+    // bir submesh icinde birlesik vertex uret/yeniden kullan
+    auto getCombinedIndex = [&](int sub, int posIndex, int uvIndex, int normalIndex) -> unsigned int
+    {
+        std::string key = std::to_string(posIndex) + "/" +
+                          std::to_string(uvIndex) + "/" +
+                          std::to_string(normalIndex);
+        auto& map = dedup[sub];
+        auto it = map.find(key);
+        if (it != map.end()) return it->second;
+
+        auto& verts = out.subMeshes[sub].vertices;
+        unsigned int newIndex = (unsigned int)(verts.size() / 8);
+        PushCombinedVertex(verts, positions, uvs, normals, posIndex, uvIndex, normalIndex);
+        map[key] = newIndex;
+        return newIndex;
+    };
+
+    std::string line;
+    while (std::getline(file, line))
+    {
+        std::istringstream iss(line);
+        std::string prefix;
+        iss >> prefix;
+
+        if (prefix == "v")
+        {
+            float x, y, z; iss >> x >> y >> z;
+            positions.push_back(x); positions.push_back(y); positions.push_back(z);
+        }
+        else if (prefix == "vt")
+        {
+            float u, v; iss >> u >> v;
+            uvs.push_back(u); uvs.push_back(v);
+        }
+        else if (prefix == "vn")
+        {
+            float nx, ny, nz; iss >> nx >> ny >> nz;
+            normals.push_back(nx); normals.push_back(ny); normals.push_back(nz);
+        }
+        else if (prefix == "mtllib")
+        {
+            std::string rest; std::getline(iss, rest);
+            out.mtlLib = Trim(rest); // dosya adi bosluk icerebilir
+        }
+        else if (prefix == "usemtl")
+        {
+            std::string rest; std::getline(iss, rest);
+            currentMat = Trim(rest);
+        }
+        else if (prefix == "f")
+        {
+            int sub = ensureSubmesh(currentMat);
+            std::vector<unsigned int> faceIndices;
+            std::string token;
+            while (iss >> token)
+            {
+                int posIndex, uvIndex, normalIndex;
+                ParseFaceToken(token, posIndex, uvIndex, normalIndex);
+                faceIndices.push_back(getCombinedIndex(sub, posIndex, uvIndex, normalIndex));
+            }
+            auto& indices = out.subMeshes[sub].indices;
+            for (size_t i = 1; i + 1 < faceIndices.size(); i++)
+            {
+                indices.push_back(faceIndices[0]);
+                indices.push_back(faceIndices[i]);
+                indices.push_back(faceIndices[i + 1]);
+            }
+        }
+    }
+
+    if (out.subMeshes.empty())
+    {
+        std::cerr << "OBJ modelinde kullanilabilir veri yok: " << path << std::endl;
+        return false;
+    }
+
+    std::cout << "OBJ model yuklendi: " << path
+              << " (" << out.subMeshes.size() << " parca, mtllib='" << out.mtlLib << "')" << std::endl;
     return true;
 }
