@@ -101,7 +101,8 @@ void Application::Run()
 
         if(testModel)
         {
-            glm::mat4 modelMat = glm::translate(glm::mat4(1.0f), glm::vec3(2.0f, 0.5f, 0.0f));
+            // normalize sonrasi model zemine oturuyor (alt Y=0) -> Y=0 birak, yoksa havada durur
+            glm::mat4 modelMat = glm::translate(glm::mat4(1.0f), glm::vec3(5.0f, 0.0f, 0.0f));
             glUniformMatrix4fv(glGetUniformLocation(shader->ID, "model"), 1, GL_FALSE, glm::value_ptr(modelMat));
             // renk/doku uniformlari her parca icin Model::Draw tarafindan ayarlanir
             testModel->Draw(*shader);

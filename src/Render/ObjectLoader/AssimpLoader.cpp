@@ -10,14 +10,40 @@
 #include <filesystem>
 #include <iostream>
 #include <vector>
+#include <algorithm>
 
 namespace
 {
+    // Modelleri sahnede makul boyuta getirmek icin hedef: en buyuk boyut ~ bu kadar birim.
+    // FBX'ler cogu zaman cm/mm birimli (100x buyuk) ve orijin disinda gelir; normalize
+    // etmezsek arac ekranin disinda/devasa kalir. Zemin ~20 birim, kup 1 birim.
+    constexpr float NORMALIZE_TARGET_SIZE = 4.0f;
+
     glm::vec3 ToGlm(const aiColor3D& c) { return glm::vec3(c.r, c.g, c.b); }
 
-    // Bir aiMesh'i, dunya matrisiyle donusturerek 8-float vertex + index'e cevirir.
-    // FBX'te dugum donusumleri (olcek/eksen) vertexlere burada bakilir.
-    Mesh* BuildMesh(const aiMesh* m, const aiMatrix4x4& world)
+    // Tum sahnenin sinir kutusunu (dugum donusumleri bakilmis dunya uzayinda) hesaplar.
+    void ComputeBounds(const aiNode* node, const aiScene* s, const aiMatrix4x4& parent,
+                       aiVector3D& mn, aiVector3D& mx)
+    {
+        aiMatrix4x4 world = parent * node->mTransformation;
+        for (unsigned i = 0; i < node->mNumMeshes; i++)
+        {
+            const aiMesh* m = s->mMeshes[node->mMeshes[i]];
+            for (unsigned v = 0; v < m->mNumVertices; v++)
+            {
+                aiVector3D p = world * m->mVertices[v];
+                mn.x = std::min(mn.x, p.x); mn.y = std::min(mn.y, p.y); mn.z = std::min(mn.z, p.z);
+                mx.x = std::max(mx.x, p.x); mx.y = std::max(mx.y, p.y); mx.z = std::max(mx.z, p.z);
+            }
+        }
+        for (unsigned i = 0; i < node->mNumChildren; i++)
+            ComputeBounds(node->mChildren[i], s, world, mn, mx);
+    }
+
+    // Bir aiMesh'i, dunya donusumu + normalize (offset cikar, scale uygula) ile
+    // 8-float vertex + index'e cevirir. offset = modeli orijine tasir, scale = boyut.
+    Mesh* BuildMesh(const aiMesh* m, const aiMatrix4x4& world,
+                    const aiVector3D& offset, float scale)
     {
         aiMatrix3x3 normalMat(world); // dogrusal kisim (translation'siz) - normaller icin
 
@@ -26,8 +52,9 @@ namespace
         for (unsigned i = 0; i < m->mNumVertices; i++)
         {
             aiVector3D p = world * m->mVertices[i];
+            p = (p - offset) * scale; // orijine ortala + zemine oturt + olcekle
             aiVector3D n = m->HasNormals() ? (normalMat * m->mNormals[i]) : aiVector3D(0, 1, 0);
-            n.Normalize();
+            n.Normalize(); // uniform scale + translation normali dondurmez, yon korunur
             float u = 0.0f, v = 0.0f;
             if (m->HasTextureCoords(0))
             {
@@ -117,18 +144,19 @@ namespace
 
     // Dugum agacini gezerek her mesh icin bir parca ekler; donusumleri biriktirir.
     void ProcessNode(const aiNode* node, const aiScene* scene, const aiMatrix4x4& parent,
-                     Model* model, const std::vector<Material>& matCache)
+                     Model* model, const std::vector<Material>& matCache,
+                     const aiVector3D& offset, float scale)
     {
         aiMatrix4x4 world = parent * node->mTransformation;
 
         for (unsigned i = 0; i < node->mNumMeshes; i++)
         {
             const aiMesh* m = scene->mMeshes[node->mMeshes[i]];
-            Mesh* mesh = BuildMesh(m, world);
+            Mesh* mesh = BuildMesh(m, world, offset, scale);
             model->AddPart(mesh, matCache[m->mMaterialIndex]);
         }
         for (unsigned i = 0; i < node->mNumChildren; i++)
-            ProcessNode(node->mChildren[i], scene, world, model, matCache);
+            ProcessNode(node->mChildren[i], scene, world, model, matCache, offset, scale);
     }
 }
 
@@ -156,10 +184,19 @@ Model* LoadModelWithAssimp(const std::string& path)
     for (unsigned i = 0; i < scene->mNumMaterials; i++)
         matCache.push_back(BuildMaterial(scene, scene->mMaterials[i], baseDir, model));
 
-    ProcessNode(scene->mRootNode, scene, aiMatrix4x4(), model, matCache);
+    // Normalize: modeli orijine ortala (X,Z), zemine oturt (Y=alt), makul boyuta olcekle
+    aiVector3D mn(1e30f, 1e30f, 1e30f), mx(-1e30f, -1e30f, -1e30f);
+    ComputeBounds(scene->mRootNode, scene, aiMatrix4x4(), mn, mx);
+    aiVector3D size = mx - mn;
+    float maxDim = std::max(size.x, std::max(size.y, size.z));
+    float scale = (maxDim > 0.0f) ? (NORMALIZE_TARGET_SIZE / maxDim) : 1.0f;
+    // X,Z merkezden; Y ise alttan (mn.y) -> model zemin ustunde durur
+    aiVector3D offset((mn.x + mx.x) * 0.5f, mn.y, (mn.z + mx.z) * 0.5f);
+
+    ProcessNode(scene->mRootNode, scene, aiMatrix4x4(), model, matCache, offset, scale);
 
     std::cout << "Assimp model yuklendi: " << path << " ("
-              << scene->mNumMeshes << " mesh, "
-              << scene->mNumMaterials << " malzeme)" << std::endl;
+              << scene->mNumMeshes << " mesh, " << scene->mNumMaterials << " malzeme, "
+              << "olcek=" << scale << ")" << std::endl;
     return model;
 }
