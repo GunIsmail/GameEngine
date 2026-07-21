@@ -14,11 +14,11 @@
 #include "Vehicle/IVehicle.h"
 #include "Vehicle/SimpleKinematicVehicle.h"
 #include "Render/LightManager/lightManager.h"
+#include "Core/Time.h"
 
 
 #include <GLFW/glfw3.h>
-#include <chrono>
-#include <thread>
+
 
 class Application
 {
@@ -40,7 +40,8 @@ private:
     Model* testModel = nullptr;
     IVehicle* vehicle = nullptr;
     LightManager lightManager; // duz nesne: new/delete gerektirmez
-    float lastFrame = 0.0f;
+    Time time;
+    
 
     //mouse look icin mouse pos tutan declaration 
     float lastX = 0.0f;

@@ -47,7 +47,7 @@ bool Application::Init()
     cubeMesh = MeshManager::GetInstance().GetMesh(ShapeType::CUBE);
     groundMesh = MeshManager::GetInstance().GetMesh(ShapeType::GROUND);
     vehicle = new SimpleKinematicVehicle(cubeMesh, glm::vec3(0.0f, 0.5f, 0.0f));
-    testModel = MeshManager::GetInstance().LoadModel("assets/mercedes.fbx");
+    testModel = MeshManager::GetInstance().LoadModel("assets/su24/su-24.fbx");
 
 
     return true;
@@ -57,13 +57,12 @@ void Application::Run()
 {
     while (!glfwWindowShouldClose(window))
     {
-        float currentFrame = (float)glfwGetTime();
-        float deltaTime = currentFrame - lastFrame;
-        lastFrame = currentFrame;
+        time.BeginFrame();
+       
 
         glfwPollEvents(); // X tusuna basilma kontrolu
-        InputHandler::processInput(window, *camera, deltaTime);
-        InputHandler::processVehicleInput(window, *vehicle, deltaTime);
+        InputHandler::processInput(window, *camera, time.DeltaTime());
+        InputHandler::processVehicleInput(window, *vehicle, time.DeltaTime());
 
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -76,7 +75,6 @@ void Application::Run()
         glUniformMatrix4fv(glGetUniformLocation(shader->ID, "view"), 1, GL_FALSE, glm::value_ptr(view));
         glUniformMatrix4fv(glGetUniformLocation(shader->ID, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
 
-        // isik ayarlarinin detayi LightManager'da
         lightManager.Apply(*shader, camera->position);
 
         // duz renkli cizimler dokusuz -> onceki frame'de model dokuyu 1 birakmis
@@ -108,18 +106,8 @@ void Application::Run()
             testModel->Draw(*shader);
         }
         
-
-
-
         glfwSwapBuffers(window);
-        float frameEnd = (float)glfwGetTime();
-        float frameDuration = frameEnd - currentFrame;
-
-    if (frameDuration < TARGET_FRAME_TIME)
-    {
-    std::this_thread::sleep_for(std::chrono::duration<float>(TARGET_FRAME_TIME - frameDuration));
-    }
-
+        time.EndFrame();
     }
 }
 

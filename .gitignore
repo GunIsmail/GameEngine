@@ -9,7 +9,6 @@ CMakeCache.txt
 CMakeFiles/
 vcpkg_installed/
 
-# buyuk model dosyalari repoya girmesin
-assets/*.obj
-assets/*.fbx
-assets/*.blend
+# model asset'leri (buyuk / ucuncu parti) repo disinda; sadece shader'lar takip edilir
+assets/*
+!assets/shaders/
