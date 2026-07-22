@@ -12,9 +12,9 @@
 #include "Render/Primitives.h"
 #include "Config/colorConfig.h"
 #include "Vehicle/IVehicle.h"
-#include "Vehicle/SimpleKinematicVehicle.h"
 #include "Render/LightManager/lightManager.h"
 #include "Core/Time.h"
+#include "Vehicle/CarVehicle.h"
 
 
 #include <GLFW/glfw3.h>

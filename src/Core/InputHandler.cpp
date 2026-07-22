@@ -27,10 +27,6 @@ void InputHandler::processVehicleInput(GLFWwindow* window, IVehicle& vehicle, fl
         vehicle.ApplyInput(VehicleInput::FORWARD, deltaTime);
     if (glfwGetKey(window, VEHICLE_KEY_BACKWARD) == GLFW_PRESS)
         vehicle.ApplyInput(VehicleInput::BACKWARD, deltaTime);
-    if (glfwGetKey(window, VEHICLE_KEY_LEFT) == GLFW_PRESS)
-        vehicle.ApplyInput(VehicleInput::LEFT, deltaTime);
-    if (glfwGetKey(window, VEHICLE_KEY_RIGHT) == GLFW_PRESS)
-        vehicle.ApplyInput(VehicleInput::RIGHT, deltaTime);
     if (glfwGetKey(window, VEHICLE_KEY_UP) == GLFW_PRESS)
         vehicle.ApplyInput(VehicleInput::UP, deltaTime);
     if (glfwGetKey(window, VEHICLE_KEY_DOWN) == GLFW_PRESS)

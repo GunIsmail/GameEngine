@@ -46,7 +46,7 @@ bool Application::Init()
 
     cubeMesh = MeshManager::GetInstance().GetMesh(ShapeType::CUBE);
     groundMesh = MeshManager::GetInstance().GetMesh(ShapeType::GROUND);
-    vehicle = new SimpleKinematicVehicle(cubeMesh, glm::vec3(0.0f, 0.5f, 0.0f));
+    vehicle = new CarVehicle(cubeMesh, glm::vec3(0.0f, 0.5f, 0.0f));
     testModel = MeshManager::GetInstance().LoadModel("assets/su24/su-24.fbx");
 
 
@@ -63,6 +63,7 @@ void Application::Run()
         glfwPollEvents(); // X tusuna basilma kontrolu
         InputHandler::processInput(window, *camera, time.DeltaTime());
         InputHandler::processVehicleInput(window, *vehicle, time.DeltaTime());
+        vehicle->Update(time.DeltaTime()); // fizik entegrasyonu - cizimden ONCE
 
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -88,23 +89,16 @@ void Application::Run()
         glUniform3fv(glGetUniformLocation(shader->ID, "objectColor"), 1, glm::value_ptr(GROUND_COLOR));
         groundMesh->Draw();
 
-        // Kup (arac siniif)
+        // Arac = fizik govdesi; gorseli araba Model'i, aracin transform'unda cizilir
         const Transform& vt = vehicle->GetTransform();
+        float facingOffset = 90.0f; // modelin burnunu forward'a hizala: 0/90/180/270 dene
         glm::mat4 vehicleModel = glm::translate(glm::mat4(1.0f), vt.position);
-        vehicleModel = glm::rotate(vehicleModel, glm::radians(vt.rotation.y), glm::vec3(0.0f, 1.0f, 0.0f));
-
+        vehicleModel = glm::rotate(vehicleModel, glm::radians(vt.rotation.y + facingOffset), glm::vec3(0.0f, 1.0f, 0.0f));
         glUniformMatrix4fv(glGetUniformLocation(shader->ID, "model"), 1, GL_FALSE, glm::value_ptr(vehicleModel));
-        glUniform3fv(glGetUniformLocation(shader->ID, "objectColor"), 1, glm::value_ptr(CUBE_COLOR));
-        vehicle->GetMesh()->Draw();
-
-        if(testModel)
-        {
-            // normalize sonrasi model zemine oturuyor (alt Y=0) -> Y=0 birak, yoksa havada durur
-            glm::mat4 modelMat = glm::translate(glm::mat4(1.0f), glm::vec3(5.0f, 0.0f, 0.0f));
-            glUniformMatrix4fv(glGetUniformLocation(shader->ID, "model"), 1, GL_FALSE, glm::value_ptr(modelMat));
-            // renk/doku uniformlari her parca icin Model::Draw tarafindan ayarlanir
+        if (testModel)
             testModel->Draw(*shader);
-        }
+
+     
         
         glfwSwapBuffers(window);
         time.EndFrame();
